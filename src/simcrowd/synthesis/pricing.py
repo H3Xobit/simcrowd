@@ -24,6 +24,16 @@ def van_westendorp(rows: list[dict[str, Any]]) -> dict[str, Any]:
     df = df.dropna(subset=list(_PRICE_COLUMNS))
     if df.empty:
         return {"ok": False, "reason": "no numeric prices"}
+    # A row only counts when the four prices are in order. Ties stay.
+    # pricesensitivitymeter drops inconsistent rows; Displayr does the same
+    # and still keeps identical neighbors.
+    df = df[
+        (df["cheap"] <= df["bargain"])
+        & (df["bargain"] <= df["expensive"])
+        & (df["expensive"] <= df["too_expensive"])
+    ]
+    if df.empty:
+        return {"ok": False, "reason": "no numeric prices"}
     points = sorted({float(v) for col in _PRICE_COLUMNS for v in df[col]})
     curve = []
     for x in points:
